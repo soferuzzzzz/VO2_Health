@@ -50,48 +50,51 @@ struct TrackView: View {
     }
     
     var body: some View {
-        NavigationView {
-            ScrollView {
-                VStack(spacing: 20) {
-                    // Header
-                    TrackHeaderView()
-                    
-                    // Main Test Card
-                    MainTestCardView(
-                        isTestActive: $isTestActive,
-                        manualDistance: $manualDistance,
-                        manualGradient: $manualGradient,
-                        onStartTest: startCountdown,
-                        onSubmitManual: submitManualTest
-                    )
-                    
-                    // Active Test Panel
-                    if isTestActive {
-                        ActiveTestPanelView(
-                            testDuration: testDuration,
-                            currentDistance: currentDistance,
-                            onStopTest: stopTest
-                        )
+        Group {
+            if isTestActive {
+                // Fullscreen Test Experience
+                FullscreenTestView(
+                    testDuration: testDuration,
+                    currentDistance: currentDistance,
+                    currentSpeed: currentSpeed,
+                    currentGradient: currentGradient,
+                    onStopTest: stopTest
+                )
+            } else {
+                // Normal Track View
+                NavigationView {
+                    ScrollView {
+                        VStack(spacing: 20) {
+                            // Header
+                            TrackHeaderView()
+                            
+                            // Main Test Card
+                            MainTestCardView(
+                                isTestActive: $isTestActive,
+                                manualDistance: $manualDistance,
+                                manualGradient: $manualGradient,
+                                onStartTest: startCountdown,
+                                onSubmitManual: submitManualTest
+                            )
+                            
+                            // Lab Test Upload Section
+                            LabTestUploadSectionView(
+                                selectedPDF: $selectedPDF,
+                                selectedPDFName: $selectedPDFName,
+                                showingDocumentPicker: $showingDocumentPicker,
+                                showingPDFPreview: $showingPDFPreview,
+                                onUpload: uploadLabTest
+                            )
+                            
+                            Spacer(minLength: 100)
+                        }
+                        .padding(.horizontal)
                     }
-                    
-                    Spacer()
-                    
-                    // Lab Test Upload Section
-                    LabTestUploadSectionView(
-                        selectedPDF: $selectedPDF,
-                        selectedPDFName: $selectedPDFName,
-                        showingDocumentPicker: $showingDocumentPicker,
-                        showingPDFPreview: $showingPDFPreview,
-                        onUpload: uploadLabTest
-                    )
-                    
-                    Spacer(minLength: 100)
                 }
-                .padding(.horizontal)
+                .navigationTitle("VO₂ Test")
+                .navigationBarTitleDisplayMode(.inline)
             }
         }
-        .navigationTitle("VO₂ Test")
-        .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $showingResults) {
             if let results = testResults {
                 TestResultsView(results: results, auth: authViewModel)
@@ -235,6 +238,9 @@ struct TrackView: View {
         // Calculate results
         calculateTestResults()
         
+        // Success haptic feedback
+        StyleGuide.Haptics.success()
+        
         // Show results
         showingResults = true
     }
@@ -253,7 +259,8 @@ struct TrackView: View {
             averageSpeed: averageSpeed,
             averageGradient: averageGradient,
             vo2Max: vo2Max,
-            weight: weight
+            date: Date(),
+            testType: .sixMinuteTest
         )
     }
     
@@ -288,7 +295,8 @@ struct TrackView: View {
             averageSpeed: speed,
             averageGradient: manualGradient,
             vo2Max: vo2Max,
-            weight: authViewModel.weight
+            date: Date(),
+            testType: .sixMinuteTest
         )
         
         testResults = results
@@ -322,10 +330,15 @@ struct TrackView: View {
     private func uploadLabTestToFirebase(pdfData: Data, fileName: String) async {
         guard let userId = Auth.auth().currentUser?.uid else {
             print("❌ No authenticated user for Storage upload")
+            await MainActor.run {
+                // Show error to user
+                print("❌ Du må være logget inn for å laste opp PDF")
+            }
             return
         }
         
         print("🔐 User authenticated: \(userId)")
+        print("📄 Starting PDF upload: \(fileName) (\(pdfData.count) bytes)")
         
         do {
             // 1. Upload PDF to Firebase Storage
@@ -335,7 +348,13 @@ struct TrackView: View {
             
             let metadata = StorageMetadata()
             metadata.contentType = "application/pdf"
+            metadata.customMetadata = [
+                "uploadedAt": ISO8601DateFormatter().string(from: Date()),
+                "fileName": fileName,
+                "fileSize": "\(pdfData.count)"
+            ]
             
+            print("📤 Uploading to Firebase Storage...")
             let _ = try await pdfRef.putDataAsync(pdfData, metadata: metadata)
             
             // 2. Get download URL
@@ -379,6 +398,10 @@ struct TrackView: View {
             
         } catch {
             print("❌ Error uploading lab test: \(error)")
+            await MainActor.run {
+                // Show error to user
+                print("❌ Feil ved opplasting av PDF: \(error.localizedDescription)")
+            }
         }
     }
 }
@@ -605,93 +628,66 @@ struct LabTestUploadSectionView: View {
     let onUpload: () -> Void
     
     var body: some View {
-        VStack(spacing: 16) {
-            HStack {
-                Image(systemName: "doc.text.fill")
-                    .font(.title2)
-                    .foregroundColor(.green)
-                Text("Last opp Lab Test")
-                    .font(.title2)
-                    .fontWeight(.bold)
-                Spacer()
-            }
-            
-            Text("Last opp PDF fra din lab test for verifisert VO₂ maks")
-                .font(.subheadline)
-                .foregroundColor(.secondary)
-                .multilineTextAlignment(.leading)
-            
-            if let _ = selectedPDF, let selectedPDFName = selectedPDFName {
-                // PDF Preview
-                VStack(spacing: 12) {
-                    HStack {
-                        Image(systemName: "doc.text.fill")
-                            .foregroundColor(.blue)
-                        Text(selectedPDFName)
-                            .font(.subheadline)
-                            .bold()
-                        Spacer()
-                        Button("Fjern") {
-                            self.selectedPDF = nil
-                            self.selectedPDFName = nil
-                        }
-                        .font(.caption)
-                        .foregroundColor(.red)
-                    }
+        StyleGuide.Card {
+            VStack(spacing: StyleGuide.Spacing.md) {
+                VStack(alignment: .leading, spacing: StyleGuide.Spacing.xs) {
+                    Text("Last opp Lab Test")
+                        .font(StyleGuide.Typography.title2)
+                        .foregroundColor(AppColors.primaryText)
+                        .fontWeight(.bold)
                     
-                    Button("Forhåndsvis PDF") {
-                        showingPDFPreview = true
+                    Text("Last opp PDF fra din lab test for verifisert VO₂ maks")
+                        .font(StyleGuide.Typography.subheadline)
+                        .foregroundColor(AppColors.secondaryText)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                
+                if let _ = selectedPDF, let selectedPDFName = selectedPDFName {
+                    // PDF Preview
+                    VStack(spacing: StyleGuide.Spacing.sm) {
+                        HStack {
+                            Image(systemName: "doc.text.fill")
+                                .foregroundColor(AppColors.primary)
+                            Text(selectedPDFName)
+                                .font(StyleGuide.Typography.subheadline)
+                                .foregroundColor(AppColors.primaryText)
+                                .bold()
+                            Spacer()
+                            Button("Fjern") {
+                                self.selectedPDF = nil
+                                self.selectedPDFName = nil
+                            }
+                            .font(StyleGuide.Typography.caption)
+                            .foregroundColor(AppColors.error)
+                        }
+                        
+                        StyleGuide.SecondaryButton(
+                            title: "Forhåndsvis PDF",
+                            action: { showingPDFPreview = true }
+                        )
                     }
-                    .buttonStyle(.bordered)
-                    .font(.caption)
+                    .padding(StyleGuide.Spacing.md)
+                    .background(AppColors.primary.opacity(0.1))
+                    .cornerRadius(StyleGuide.CornerRadius.medium)
                 }
-                .padding()
-                .background(Color.blue.opacity(0.1))
-                .cornerRadius(12)
-            }
-            
-            Button(action: {
-                showingDocumentPicker = true
-            }) {
-                HStack {
-                    Image(systemName: "doc.badge.plus")
-                    Text(selectedPDF == nil ? "Velg PDF" : "Endre PDF")
+                
+                StyleGuide.SecondaryButton(
+                    title: selectedPDF == nil ? "Velg PDF" : "Endre PDF",
+                    action: { showingDocumentPicker = true }
+                )
+                
+                if selectedPDF != nil {
+                    StyleGuide.PrimaryButton(
+                        title: "Last opp Lab Test",
+                        action: onUpload
+                    )
                 }
-                .font(.headline)
-                .foregroundColor(.white)
-                .frame(maxWidth: .infinity)
-                .padding()
-                .background(Color.green)
-                .cornerRadius(12)
-            }
-            
-            if selectedPDF != nil {
-                Button("Last opp Lab Test") {
-                    onUpload()
-                }
-                .font(.headline)
-                .foregroundColor(.white)
-                .frame(maxWidth: .infinity)
-                .padding()
-                .background(Color.appPrimary)
-                .cornerRadius(12)
             }
         }
-        .padding()
-        .background(Color(.tertiarySystemBackground))
-        .cornerRadius(16)
     }
 }
 
-// MARK: - Test Results Model
-struct TestResults {
-    let duration: TimeInterval
-    let distance: Double
-    let averageSpeed: Double
-    let averageGradient: Double
-    let vo2Max: Double
-    let weight: Double
-}
+// MARK: - Test Results Model (using the one from Models.swift)
 
 // MARK: - Test Results View
 struct TestResultsView: View {
@@ -725,14 +721,14 @@ struct TestResultsView: View {
                     
                     Text("\(Int(round(results.vo2Max)))")
                         .font(.system(size: 72, weight: .bold, design: .rounded))
-                        .foregroundColor(.appPrimary)
+                        .foregroundColor(AppColors.primary)
                     
                     Text("ml/kg/min")
                         .font(.subheadline)
                         .foregroundColor(.secondary)
                 }
                 .padding()
-                .background(Color.appPrimary.opacity(0.1))
+                .background(AppColors.primary.opacity(0.1))
                 .cornerRadius(16)
                 
                 // Test Details
@@ -741,7 +737,7 @@ struct TestResultsView: View {
                     TrackDetailRow(title: "Distanse", value: String(format: "%.2f km", results.distance))
                     TrackDetailRow(title: "Gjennomsnittlig Hastighet", value: String(format: "%.1f km/h", results.averageSpeed))
                     TrackDetailRow(title: "Gjennomsnittlig Stigning", value: String(format: "%.1f%%", results.averageGradient))
-                    TrackDetailRow(title: "Din Vekt", value: String(format: "%.1f kg", results.weight))
+                    TrackDetailRow(title: "Test Type", value: results.testType.rawValue)
                 }
                 .padding()
                 .background(Color(.tertiarySystemBackground))
@@ -774,6 +770,184 @@ struct TestResultsView: View {
         let minutes = Int(timeInterval) / 60
         let seconds = Int(timeInterval) % 60
         return String(format: "%02d:%02d", minutes, seconds)
+    }
+}
+
+// MARK: - Fullscreen Test View
+struct FullscreenTestView: View {
+    let testDuration: TimeInterval
+    let currentDistance: Double
+    let currentSpeed: Double
+    let currentGradient: Double
+    let onStopTest: () -> Void
+    
+    @State private var pulseAnimation = false
+    
+    func timeString(from timeInterval: TimeInterval) -> String {
+        let minutes = Int(timeInterval) / 60
+        let seconds = Int(timeInterval) % 60
+        return String(format: "%02d:%02d", minutes, seconds)
+    }
+    
+    var body: some View {
+        ZStack {
+            // Background gradient
+            LinearGradient(
+                colors: [AppColors.primary.opacity(0.1), AppColors.accent.opacity(0.05)],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+            .ignoresSafeArea()
+            
+            VStack(spacing: 0) {
+                // Top status bar
+                HStack {
+                    Text("6-MINUTTER TEST")
+                        .font(StyleGuide.Typography.title3)
+                        .foregroundColor(AppColors.primaryText)
+                        .fontWeight(.bold)
+                    
+                    Spacer()
+                    
+                    // GPS indicator
+                    HStack(spacing: 4) {
+                        Circle()
+                            .fill(AppColors.success)
+                            .frame(width: 8, height: 8)
+                            .scaleEffect(pulseAnimation ? 1.2 : 1.0)
+                            .animation(.easeInOut(duration: 1.0).repeatForever(autoreverses: true), value: pulseAnimation)
+                        
+                        Text("GPS")
+                            .font(StyleGuide.Typography.caption)
+                            .foregroundColor(AppColors.secondaryText)
+                    }
+                }
+                .padding(.horizontal, StyleGuide.Spacing.lg)
+                .padding(.top, StyleGuide.Spacing.md)
+                
+                Spacer()
+                
+                // Main timer display
+                VStack(spacing: StyleGuide.Spacing.sm) {
+                    Text(timeString(from: testDuration))
+                        .font(.system(size: 80, weight: .bold, design: .monospaced))
+                        .foregroundColor(AppColors.primary)
+                        .fontWeight(.black)
+                    
+                    Text("TID")
+                        .font(StyleGuide.Typography.caption)
+                        .foregroundColor(AppColors.secondaryText)
+                        .textCase(.uppercase)
+                        .tracking(2)
+                }
+                
+                Spacer()
+                
+                // Live stats grid
+                LazyVGrid(columns: [
+                    GridItem(.flexible()),
+                    GridItem(.flexible())
+                ], spacing: StyleGuide.Spacing.lg) {
+                    // Distance
+                    VStack(spacing: StyleGuide.Spacing.sm) {
+                        Text(String(format: "%.2f", currentDistance))
+                            .font(.system(size: 36, weight: .bold, design: .rounded))
+                            .foregroundColor(AppColors.success)
+                        
+                        Text("KM")
+                            .font(StyleGuide.Typography.caption)
+                            .foregroundColor(AppColors.secondaryText)
+                            .textCase(.uppercase)
+                            .tracking(1)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(StyleGuide.Spacing.lg)
+                    .background(
+                        RoundedRectangle(cornerRadius: StyleGuide.CornerRadius.large)
+                            .fill(AppColors.secondaryBackground)
+                            .shadow(color: AppColors.primary.opacity(0.1), radius: 8, x: 0, y: 4)
+                    )
+                    
+                    // Speed
+                    VStack(spacing: StyleGuide.Spacing.sm) {
+                        Text(String(format: "%.1f", currentSpeed))
+                            .font(.system(size: 36, weight: .bold, design: .rounded))
+                            .foregroundColor(AppColors.accent)
+                        
+                        Text("KM/T")
+                            .font(StyleGuide.Typography.caption)
+                            .foregroundColor(AppColors.secondaryText)
+                            .textCase(.uppercase)
+                            .tracking(1)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(StyleGuide.Spacing.lg)
+                    .background(
+                        RoundedRectangle(cornerRadius: StyleGuide.CornerRadius.large)
+                            .fill(AppColors.secondaryBackground)
+                            .shadow(color: AppColors.primary.opacity(0.1), radius: 8, x: 0, y: 4)
+                    )
+                    
+                    // Gradient
+                    VStack(spacing: StyleGuide.Spacing.sm) {
+                        Text(String(format: "%.1f", currentGradient))
+                            .font(.system(size: 36, weight: .bold, design: .rounded))
+                            .foregroundColor(AppColors.blue)
+                        
+                        Text("STIGNING %")
+                            .font(StyleGuide.Typography.caption)
+                            .foregroundColor(AppColors.secondaryText)
+                            .textCase(.uppercase)
+                            .tracking(1)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(StyleGuide.Spacing.lg)
+                    .background(
+                        RoundedRectangle(cornerRadius: StyleGuide.CornerRadius.large)
+                            .fill(AppColors.secondaryBackground)
+                            .shadow(color: AppColors.primary.opacity(0.1), radius: 8, x: 0, y: 4)
+                    )
+                    
+                    // Progress indicator
+                    VStack(spacing: StyleGuide.Spacing.sm) {
+                        let progress = min(testDuration / (6 * 60), 1.0)
+                        Text(String(format: "%.0f", progress * 100))
+                            .font(.system(size: 36, weight: .bold, design: .rounded))
+                            .foregroundColor(AppColors.primary)
+                        
+                        Text("PROGRESS %")
+                            .font(StyleGuide.Typography.caption)
+                            .foregroundColor(AppColors.secondaryText)
+                            .textCase(.uppercase)
+                            .tracking(1)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(StyleGuide.Spacing.lg)
+                    .background(
+                        RoundedRectangle(cornerRadius: StyleGuide.CornerRadius.large)
+                            .fill(AppColors.secondaryBackground)
+                            .shadow(color: AppColors.primary.opacity(0.1), radius: 8, x: 0, y: 4)
+                    )
+                }
+                .padding(.horizontal, StyleGuide.Spacing.lg)
+                
+                Spacer()
+                
+                // Stop button
+                StyleGuide.PrimaryButton(
+                    title: "STOPP TEST",
+                    action: onStopTest
+                )
+                .padding(.horizontal, StyleGuide.Spacing.xl)
+                .padding(.bottom, StyleGuide.Spacing.xl)
+            }
+        }
+        .onAppear {
+            pulseAnimation = true
+        }
+        .onDisappear {
+            pulseAnimation = false
+        }
     }
 }
 

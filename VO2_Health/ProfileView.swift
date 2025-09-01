@@ -1,5 +1,6 @@
 import SwiftUI
 import Charts
+import PhotosUI
 
 enum TimeFrame: String, CaseIterable {
     case week = "Uke"
@@ -10,14 +11,21 @@ enum TimeFrame: String, CaseIterable {
 struct ProfileView: View {
     @ObservedObject var authViewModel: SimpleAuthViewModel
     @State private var showingEditProfile = false
-    @State private var selectedTimeframe: TimeFrame = .week
+    @State private var showingSettings = false
+    @State private var selectedTimeframe: TimeFrame = .month
+    @State private var selectedPhotoItem: PhotosPickerItem?
+    @State private var profileImage: UIImage?
     
     var body: some View {
         NavigationView {
             ScrollView {
                 VStack(spacing: 20) {
                     // Profile Header
-                    ProfileHeaderView(authViewModel: authViewModel)
+                    ProfileHeaderView(
+                        authViewModel: authViewModel,
+                        selectedPhotoItem: $selectedPhotoItem,
+                        profileImage: $profileImage
+                    )
                     
                     // VO2 Max Progress Chart
                     VO2ProgressChartView(authViewModel: authViewModel, selectedTimeframe: $selectedTimeframe)
@@ -37,56 +45,93 @@ struct ProfileView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("Rediger") {
-                        showingEditProfile = true
+                    Button(action: { showingSettings = true }) {
+                        Image(systemName: "gearshape.fill")
+                            .foregroundColor(AppColors.primary)
                     }
                 }
             }
             .sheet(isPresented: $showingEditProfile) {
                 EditProfileView(authViewModel: authViewModel)
             }
+            .sheet(isPresented: $showingSettings) {
+                SimpleSettingsView(authViewModel: authViewModel)
+            }
+            .onChange(of: selectedPhotoItem) { newItem in
+                Task {
+                    if let data = try? await newItem?.loadTransferable(type: Data.self),
+                       let image = UIImage(data: data) {
+                        profileImage = image
+                    }
+                }
+            }
         }
     }
 }
 
-                    // MARK: - Profile Header
+// MARK: - Profile Header
 struct ProfileHeaderView: View {
     @ObservedObject var authViewModel: SimpleAuthViewModel
+    @Binding var selectedPhotoItem: PhotosPickerItem?
+    @Binding var profileImage: UIImage?
     
     var body: some View {
-                    VStack(spacing: 16) {
-                        // Profile Image
-                        Image(systemName: "person.circle.fill")
-                            .font(.system(size: 80))
-                .foregroundColor(.blue)
-                        
-            // Username
-            Text(authViewModel.username.isEmpty ? "Bruker" : authViewModel.username)
-                                .font(.title)
-                                .bold()
-                            
-            // Current VO2 Max with emoji
-            HStack {
-                Text("VO2 Max: \(String(format: "%.1f", authViewModel.currentVO2Max))")
-                                .font(.headline)
-                
-                Text(getVO2Emoji())
-                    .font(.title2)
-            }
-            .foregroundColor(.secondary)
-            
-            // Level indicator
-            Text(getVO2LevelText())
-                .font(.subheadline)
-                .foregroundColor(.blue)
-                .padding(.horizontal, 16)
-                .padding(.vertical, 8)
-                .background(Color.blue.opacity(0.1))
-                .cornerRadius(20)
+        StyleGuide.Card {
+            VStack(spacing: StyleGuide.Spacing.md) {
+                // Profile Image with Photo Picker
+                PhotosPicker(selection: $selectedPhotoItem, matching: .images) {
+                    Group {
+                        if let profileImage = profileImage {
+                            Image(uiImage: profileImage)
+                                .resizable()
+                                .aspectRatio(contentMode: .fill)
+                                .frame(width: 100, height: 100)
+                                .clipShape(Circle())
+                                .overlay(
+                                    Circle()
+                                        .stroke(AppColors.primary, lineWidth: 3)
+                                )
+                        } else {
+                            Image(systemName: "person.circle.fill")
+                                .font(.system(size: 100))
+                                .foregroundColor(AppColors.primary)
+                        }
                     }
-                    .padding()
-                    .background(Color(.secondarySystemBackground))
-                    .cornerRadius(16)
+                    .overlay(
+                        Image(systemName: "camera.fill")
+                            .font(.system(size: 20))
+                            .foregroundColor(.white)
+                            .frame(width: 30, height: 30)
+                            .background(AppColors.primary)
+                            .clipShape(Circle())
+                            .offset(x: 35, y: 35)
+                    )
+                }
+                
+                // Username
+                Text(authViewModel.username.isEmpty ? "Bruker" : authViewModel.username)
+                    .font(StyleGuide.Typography.title)
+                    .foregroundColor(AppColors.primaryText)
+                    .fontWeight(.bold)
+                
+                // Current VO2 Max with emoji
+                HStack(spacing: StyleGuide.Spacing.sm) {
+                    StyleGuide.VO2MaxDisplay(value: Int(authViewModel.currentVO2Max))
+                    
+                    Text(getVO2Emoji())
+                        .font(.system(size: 32))
+                }
+                
+                // Level indicator
+                Text(getVO2LevelText())
+                    .font(StyleGuide.Typography.subheadline)
+                    .foregroundColor(AppColors.primary)
+                    .padding(.horizontal, StyleGuide.Spacing.md)
+                    .padding(.vertical, StyleGuide.Spacing.sm)
+                    .background(AppColors.primary.opacity(0.1))
+                    .cornerRadius(StyleGuide.CornerRadius.round)
+            }
+        }
     }
     
     private func getVO2Emoji() -> String {
@@ -116,84 +161,79 @@ struct VO2ProgressChartView: View {
     @Binding var selectedTimeframe: TimeFrame
     
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-                        HStack {
-                Text("VO2 Max Utvikling")
-                                .font(.headline)
-                    .bold()
+        StyleGuide.Card {
+            VStack(alignment: .leading, spacing: StyleGuide.Spacing.md) {
+                VStack(alignment: .leading, spacing: StyleGuide.Spacing.xs) {
+                    Text("VO2 Max Utvikling")
+                        .font(StyleGuide.Typography.title2)
+                        .foregroundColor(AppColors.primaryText)
+                        .fontWeight(.bold)
+                    
+                    Text("Høyeste måling fra hver måned")
+                        .font(StyleGuide.Typography.subheadline)
+                        .foregroundColor(AppColors.secondaryText)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
                 
-                            Spacer()
-                
-                Picker("Tidsramme", selection: $selectedTimeframe) {
-                    ForEach(TimeFrame.allCases, id: \.self) { timeframe in
-                        Text(timeframe.rawValue).tag(timeframe)
+                // Chart
+                Chart {
+                    ForEach(getMonthlyMaxData(), id: \.date) { dataPoint in
+                        LineMark(
+                            x: .value("Måned", dataPoint.date),
+                            y: .value("VO2 Max", dataPoint.value)
+                        )
+                        .foregroundStyle(AppColors.primary)
+                        .lineStyle(StrokeStyle(lineWidth: 3))
+                        
+                        PointMark(
+                            x: .value("Måned", dataPoint.date),
+                            y: .value("VO2 Max", dataPoint.value)
+                        )
+                        .foregroundStyle(AppColors.primary)
+                        .symbolSize(120)
                     }
                 }
-                .pickerStyle(SegmentedPickerStyle())
-                .frame(width: 200)
-            }
-            
-            // Chart
-            Chart {
-                ForEach(getChartData(), id: \.date) { dataPoint in
-                    LineMark(
-                        x: .value("Dato", dataPoint.date),
-                        y: .value("VO2 Max", dataPoint.value)
-                    )
-                    .foregroundStyle(.blue)
-                    .lineStyle(StrokeStyle(lineWidth: 3))
-                    
-                    PointMark(
-                        x: .value("Dato", dataPoint.date),
-                        y: .value("VO2 Max", dataPoint.value)
-                    )
-                    .foregroundStyle(.blue)
-                    .symbolSize(100)
+                .frame(height: 200)
+                .chartYScale(domain: getYAxisRange())
+                .chartXAxis {
+                    AxisMarks(values: .automatic) { value in
+                        AxisGridLine()
+                            .foregroundStyle(AppColors.secondaryText.opacity(0.3))
+                        AxisValueLabel(format: .dateTime.month(.abbreviated))
+                            .foregroundStyle(AppColors.secondaryText)
+                    }
                 }
-            }
-            .frame(height: 200)
-            .chartYScale(domain: getYAxisRange())
-            .chartXAxis {
-                AxisMarks(values: .automatic) { value in
-                    AxisGridLine()
-                    AxisValueLabel(format: .dateTime.month().day())
-                }
-            }
-            .chartYAxis {
-                AxisMarks(values: .automatic) { value in
-                    AxisGridLine()
-                    AxisValueLabel()
+                .chartYAxis {
+                    AxisMarks(values: .automatic) { value in
+                        AxisGridLine()
+                            .foregroundStyle(AppColors.secondaryText.opacity(0.3))
+                        AxisValueLabel()
+                            .foregroundStyle(AppColors.secondaryText)
+                    }
                 }
             }
         }
-        .padding()
-        .background(Color(.secondarySystemBackground))
-        .cornerRadius(16)
     }
     
-    private func getChartData() -> [ChartDataPoint] {
-        // Generate sample data based on timeframe
+    private func getMonthlyMaxData() -> [ChartDataPoint] {
+        // Generate data showing highest measurement from each of the last 6 months
         let calendar = Calendar.current
         let now = Date()
         var data: [ChartDataPoint] = []
         
-        let days: Int
-        switch selectedTimeframe {
-        case .week: days = 7
-        case .month: days = 30
-        case .year: days = 365
-        }
-        
-        for i in 0..<days {
-            if let date = calendar.date(byAdding: .day, value: -i, to: now) {
+        // Get the last 6 months
+        for i in 0..<6 {
+            if let monthDate = calendar.date(byAdding: .month, value: -i, to: now) {
+                // Simulate highest measurement for each month
                 let baseValue = authViewModel.currentVO2Max
-                let variation = Double.random(in: -2...2)
-                let value = max(20, baseValue + variation)
-                data.append(ChartDataPoint(date: date, value: value))
+                let monthlyVariation = Double.random(in: -3...5) // Allow for improvement over time
+                let value = max(20, baseValue + monthlyVariation - Double(i * 2)) // Slight decline over time
+                
+                data.append(ChartDataPoint(date: monthDate, value: value))
             }
         }
         
-        return data.reversed()
+        return data.reversed() // Show oldest to newest
     }
     
     private func getYAxisRange() -> ClosedRange<Double> {
@@ -208,10 +248,7 @@ struct VO2ProgressChartView: View {
     }
 }
 
-struct ChartDataPoint {
-    let date: Date
-    let value: Double
-}
+// ChartDataPoint is now defined in Models.swift
 
 // MARK: - Stats Grid
 struct StatsGridView: View {

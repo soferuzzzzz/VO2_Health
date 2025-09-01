@@ -2,13 +2,75 @@ import Foundation
 import Firebase
 import FirebaseFirestore
 import FirebaseAuth
+import FirebaseCrashlytics
+
+// MARK: - Leaderboard Error Types
+enum LeaderboardError: LocalizedError {
+    case networkError
+    case dataNotFound
+    case invalidData
+    case permissionDenied
+    case unknown(String)
+    
+    var errorDescription: String? {
+        switch self {
+        case .networkError:
+            return "Nettverksfeil. Sjekk internettforbindelsen din."
+        case .dataNotFound:
+            return "Data ikke funnet."
+        case .invalidData:
+            return "Ugyldig data mottatt."
+        case .permissionDenied:
+            return "Ingen tilgang til data."
+        case .unknown(let message):
+            return "En feil oppstod: \(message)"
+        }
+    }
+}
 
 // MARK: - Leaderboard Service for Firebase Operations
 class LeaderboardService: ObservableObject {
     private let db = Firestore.firestore()
+    private let crashlytics = Crashlytics.crashlytics()
+    
+    // MARK: - Error Handling Helper
+    private func handleError(_ error: Error, context: String) {
+        let leaderboardError = mapFirebaseError(error)
+        let errorMessage = leaderboardError.localizedDescription
+        
+        print("❌ \(context): \(error.localizedDescription)")
+        
+        // Log to Crashlytics
+        crashlytics.record(error: error)
+        crashlytics.setCustomValue(context, forKey: "error_context")
+    }
+    
+    // MARK: - Firebase Error Mapping
+    private func mapFirebaseError(_ error: Error) -> LeaderboardError {
+        if let firestoreError = error as? FirestoreErrorCode {
+            switch firestoreError.code {
+            case .unavailable:
+                return .networkError
+            case .permissionDenied:
+                return .permissionDenied
+            case .notFound:
+                return .dataNotFound
+            case .invalidArgument:
+                return .invalidData
+            default:
+                return .unknown(error.localizedDescription)
+            }
+        }
+        return .unknown(error.localizedDescription)
+    }
     
     // MARK: - Load Friends Leaderboard
     func loadFriendsLeaderboard(userId: String) async -> [Friend] {
+        guard !userId.isEmpty else {
+            handleError(NSError(domain: "ValidationError", code: 400, userInfo: [NSLocalizedDescriptionKey: "Ugyldig bruker-ID"]), context: "loadFriendsLeaderboard")
+            return []
+        }
+        
         do {
             // Get user's friends
             let friendsSnapshot = try await db.collection("users")
@@ -23,31 +85,39 @@ class LeaderboardService: ObservableObject {
                 let data = document.data()
                 
                 // Get friend's user data
-                if let friendId = data["friendId"] as? String {
-                    let friendUserDoc = try await db.collection("users").document(friendId).getDocument()
-                    let friendData = friendUserDoc.data() ?? [:]
-                    
-                    let friend = Friend(
-                        userId: userId,
-                        friendId: friendId,
-                        friendUsername: friendData["username"] as? String ?? "Ukjent",
-                        friendEmail: friendData["email"] as? String ?? "",
-                        status: .accepted,
-                        requestedAt: (data["requestedAt"] as? Timestamp)?.dateValue() ?? Date(),
-                        acceptedAt: (data["acceptedAt"] as? Timestamp)?.dateValue(),
-                        currentVO2Max: friendData["vo2Max"] as? Int ?? 50
-                    )
-                    friends.append(friend)
+                guard let friendId = data["friendId"] as? String else {
+                    print("⚠️ Missing friendId in document: \(document.documentID)")
+                    continue
                 }
+                
+                let friendUserDoc = try await db.collection("users").document(friendId).getDocument()
+                
+                guard friendUserDoc.exists, let friendData = friendUserDoc.data() else {
+                    print("⚠️ Friend user document not found: \(friendId)")
+                    continue
+                }
+                
+                let friend = Friend(
+                    userId: userId,
+                    friendId: friendId,
+                    friendUsername: friendData["username"] as? String ?? "Ukjent",
+                    friendEmail: friendData["email"] as? String ?? "",
+                    status: .accepted,
+                    requestedAt: (data["requestedAt"] as? Timestamp)?.dateValue() ?? Date(),
+                    acceptedAt: (data["acceptedAt"] as? Timestamp)?.dateValue(),
+                    currentVO2Max: friendData["vo2Max"] as? Int ?? 50
+                )
+                friends.append(friend)
             }
             
             // Sort by VO2 max (highest first)
             friends.sort { $0.currentVO2Max ?? 0 > $1.currentVO2Max ?? 0 }
             
+            print("✅ Loaded \(friends.count) friends for leaderboard")
             return friends
             
         } catch {
-            print("❌ Error loading friends leaderboard: \(error.localizedDescription)")
+            handleError(error, context: "loadFriendsLeaderboard")
             return []
         }
     }

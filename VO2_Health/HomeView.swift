@@ -3,6 +3,7 @@ import SwiftUI
 // MARK: - Clean Home View
 struct HomeView: View {
     @ObservedObject var authViewModel: SimpleAuthViewModel
+    @Binding var selectedTab: Int
     @State private var currentTipIndex: Int = 0
     
     private let dailyTips = [
@@ -84,120 +85,121 @@ struct HomeView: View {
     
     // MARK: - View Components
     private var welcomeHeader: some View {
-        VStack(spacing: 12) {
-            Text("Velkommen tilbake!")
-                .font(.title2)
-                .foregroundColor(.secondary)
+        HStack {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Velkommen tilbake!")
+                    .font(StyleGuide.Typography.title2)
+                    .foregroundColor(AppColors.secondaryText)
+                
+                Text(authViewModel.username.isEmpty ? "Bruker" : authViewModel.username)
+                    .font(StyleGuide.Typography.largeTitle)
+                    .foregroundColor(AppColors.primaryText)
+                    .fontWeight(.bold)
+            }
             
-            Text(authViewModel.username.isEmpty ? "Bruker" : authViewModel.username)
-                .font(.largeTitle)
-                .bold()
+            Spacer()
+            
+            // Animated pulse circle
+            Circle()
+                .fill(AppColors.primary.gradient)
+                .frame(width: 60, height: 60)
+                .overlay(
+                    Image(systemName: "heart.fill")
+                        .font(.system(size: 24))
+                        .foregroundColor(.white)
+                )
+                .shadow(color: AppColors.primary.opacity(0.3), radius: 8, x: 0, y: 4)
         }
         .frame(maxWidth: .infinity)
         .padding()
-        .background(Color(red: 0.3, green: 0.7, blue: 0.7).opacity(0.15))
-        .cornerRadius(16)
+        .background(
+            RoundedRectangle(cornerRadius: StyleGuide.CornerRadius.large)
+                .fill(AppColors.primary.opacity(0.1))
+        )
     }
     
     private var vo2MaxSection: some View {
-        VStack(spacing: 24) {
-            HStack {
-                Image(systemName: "heart.fill")
-                    .font(.system(size: 32))
-                    .foregroundColor(.red)
-                Text("DIN VO₂ MAKS")
-                    .font(.title2)
-                    .fontWeight(.bold)
-                Spacer()
-            }
-            
-            HStack(spacing: 20) {
-                VStack(spacing: 8) {
-                    Text("\(Int(authViewModel.currentVO2Max))")
-                        .font(.system(size: 48, weight: .bold, design: .rounded))
-                        .foregroundColor(.appPrimary)
-                    Text("ml/kg/min")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
+        StyleGuide.Card {
+            VStack(spacing: StyleGuide.Spacing.lg) {
+                HStack {
+                    Image(systemName: "heart.fill")
+                        .font(.system(size: 32))
+                        .foregroundColor(AppColors.primary)
+                    Text("DIN VO₂ MAKS")
+                        .font(StyleGuide.Typography.title2)
+                        .foregroundColor(AppColors.primaryText)
+                        .fontWeight(.bold)
+                    Spacer()
                 }
                 
-                VStack(spacing: 8) {
-                    Text("\(authViewModel.weight, specifier: "%.1f")")
-                        .font(.system(size: 48, weight: .bold, design: .rounded))
-                        .foregroundColor(.appAccent)
-                    Text("kg")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
+                HStack(spacing: StyleGuide.Spacing.lg) {
+                    StyleGuide.MetricDisplay(
+                        value: "\(Int(authViewModel.currentVO2Max))",
+                        label: "ml/kg/min"
+                    )
+                    
+                    StyleGuide.MetricDisplay(
+                        value: String(format: "%.1f", authViewModel.weight),
+                        label: "kg"
+                    )
+                }
+                
+                // Performance info
+                HStack {
+                    Image(systemName: "info.circle")
+                        .foregroundColor(AppColors.blue)
+                    Text("Treningshistorikk: \(authViewModel.workoutHistorySize)")
+                        .font(StyleGuide.Typography.caption)
+                        .foregroundColor(AppColors.secondaryText)
+                    Spacer()
                 }
             }
-            
-            // Performance info
-            HStack {
-                Image(systemName: "info.circle")
-                    .foregroundColor(.blue)
-                Text("Treningshistorikk: \(authViewModel.workoutHistorySize)")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-                Spacer()
-            }
         }
-        .padding()
-        .background(Color(.tertiarySystemBackground))
-        .cornerRadius(16)
     }
     
     private var quickActionsSection: some View {
-        VStack(spacing: 16) {
-            HStack {
-                Image(systemName: "bolt.fill")
-                    .font(.title2)
-                    .foregroundColor(.orange)
-                Text("Hurtig Handlinger")
-                    .font(.title2)
-                    .fontWeight(.bold)
-                Spacer()
-            }
-            
-            LazyVGrid(columns: [
-                GridItem(.flexible()),
-                GridItem(.flexible())
-            ], spacing: 16) {
-                QuickActionCard(
-                    title: "Start Test",
-                    icon: "timer",
-                    color: .appPrimary
-                ) {
-                    // Navigate to TrackView
-                }
+        StyleGuide.Card {
+            VStack(spacing: StyleGuide.Spacing.md) {
+                StyleGuide.SectionHeader(title: "Hurtig Handlinger")
                 
-                QuickActionCard(
-                    title: "Se Toppliste",
-                    icon: "trophy",
-                    color: .appAccent
-                ) {
-                    // Navigate to LeaderboardView
-                }
-                
-                QuickActionCard(
-                    title: "Profil",
-                    icon: "person",
-                    color: .green
-                ) {
-                    // Navigate to ProfileView
-                }
-                
-                QuickActionCard(
-                    title: "Innstillinger",
-                    icon: "gear",
-                    color: .gray
-                ) {
-                    // Navigate to SettingsView
+                LazyVGrid(columns: [
+                    GridItem(.flexible()),
+                    GridItem(.flexible())
+                ], spacing: StyleGuide.Spacing.md) {
+                    QuickActionCard(
+                        title: "Start Test",
+                        icon: "timer",
+                        color: AppColors.primary
+                    ) {
+                        selectedTab = 1 // Navigate to TrackView
+                    }
+                    
+                    QuickActionCard(
+                        title: "Se Toppliste",
+                        icon: "trophy",
+                        color: AppColors.accent
+                    ) {
+                        selectedTab = 2 // Navigate to LeaderboardView
+                    }
+                    
+                    QuickActionCard(
+                        title: "Trening",
+                        icon: "dumbbell",
+                        color: AppColors.green
+                    ) {
+                        selectedTab = 3 // Navigate to TrainingProgramsView
+                    }
+                    
+                    QuickActionCard(
+                        title: "Profil",
+                        icon: "person",
+                        color: AppColors.blue
+                    ) {
+                        selectedTab = 4 // Navigate to ProfileView
+                    }
                 }
             }
         }
-        .padding()
-        .background(Color(.tertiarySystemBackground))
-        .cornerRadius(16)
     }
     
     private var weeklyProgressSection: some View {
@@ -351,5 +353,5 @@ struct ErrorAlertView: View {
 }
 
 #Preview {
-    HomeView(authViewModel: SimpleAuthViewModel()) // Pass a mock or dummy instance for preview
+    HomeView(authViewModel: SimpleAuthViewModel(), selectedTab: .constant(0)) // Pass a mock or dummy instance for preview
 }

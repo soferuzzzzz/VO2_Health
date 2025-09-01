@@ -53,6 +53,35 @@ struct WorkoutSession: Identifiable, Codable {
     }
 }
 
+// MARK: - Test Results Model
+struct TestResults: Identifiable, Codable {
+    let id = UUID()
+    let duration: TimeInterval
+    let distance: Double
+    let averageSpeed: Double
+    let averageGradient: Double
+    let vo2Max: Double
+    let date: Date
+    let testType: WorkoutType
+    
+    var formattedDuration: String {
+        let minutes = Int(duration) / 60
+        let seconds = Int(duration) % 60
+        return String(format: "%02d:%02d", minutes, seconds)
+    }
+    
+    var performanceLevel: String {
+        switch vo2Max {
+        case 0..<30: return "Nybegynner"
+        case 30..<40: return "Grunnleggende"
+        case 40..<50: return "God"
+        case 50..<60: return "Veldig god"
+        case 60..<70: return "Utmerket"
+        default: return "Elite"
+        }
+    }
+}
+
 enum WorkoutType: String, CaseIterable, Codable {
     case running = "Løping"
     case walking = "Gang"
@@ -453,6 +482,24 @@ enum NotificationType: String, CaseIterable, Codable {
         case .motivational: return "Motivasjon"
         }
     }
+}
+
+// MARK: - Friend Models (duplicate removed - using the one above)
+
+// MARK: - Celebrity Entry Model
+struct CelebrityEntry: Identifiable, Codable {
+    let id = UUID()
+    let name: String
+    let sport: String
+    let vo2max: Int
+    let rank: Int
+}
+
+// MARK: - Chart Data Models
+struct ChartDataPoint: Identifiable, Codable {
+    let id = UUID()
+    let date: Date
+    let value: Double
 }
 
 // MARK: - Conversation Model

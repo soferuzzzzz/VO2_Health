@@ -10,66 +10,54 @@ struct SimpleLoginView: View {
     
     var body: some View {
         NavigationView {
-            VStack(spacing: 20) {
+            VStack(spacing: StyleGuide.Spacing.lg) {
                 // Header
-                VStack {
+                VStack(spacing: StyleGuide.Spacing.sm) {
                     Text("VO2 Health")
-                        .font(.largeTitle)
+                        .font(StyleGuide.Typography.largeTitle)
                         .fontWeight(.bold)
-                        .foregroundColor(.blue)
+                        .foregroundColor(AppColors.primary)
                     
                     Text(isSignUp ? "Opprett konto" : "Logg inn")
-                        .font(.title2)
-                        .foregroundColor(.secondary)
+                        .font(StyleGuide.Typography.title2)
+                        .foregroundColor(AppColors.secondaryText)
                 }
-                .padding(.top, 50)
+                .padding(.top, StyleGuide.Spacing.xxxl)
                 
                 // Form
-                VStack(spacing: 15) {
+                VStack(spacing: StyleGuide.Spacing.md) {
                     if isSignUp {
                         TextField("Brukernavn", text: $username)
-                            .textFieldStyle(RoundedBorderTextFieldStyle())
+                            .textFieldStyle(CustomTextFieldStyle())
                             .autocapitalization(.none)
                     }
                     
                     TextField("E-post", text: $email)
-                        .textFieldStyle(RoundedBorderTextFieldStyle())
+                        .textFieldStyle(CustomTextFieldStyle())
                         .keyboardType(.emailAddress)
                         .autocapitalization(.none)
                     
                     SecureField("Passord", text: $password)
-                        .textFieldStyle(RoundedBorderTextFieldStyle())
+                        .textFieldStyle(CustomTextFieldStyle())
                 }
-                .padding(.horizontal, 30)
+                .padding(.horizontal, StyleGuide.Spacing.xl)
                 
                 // Action Button
-                Button(action: {
-                    Task {
-                        if isSignUp {
-                            await authViewModel.simpleSignUp(email: email, password: password, username: username)
-                        } else {
-                            await authViewModel.simpleSignIn(email: email, password: password)
+                StyleGuide.PrimaryButton(
+                    title: isSignUp ? "Opprett konto" : "Logg inn",
+                    action: {
+                        Task {
+                            if isSignUp {
+                                await authViewModel.simpleSignUp(email: email, password: password, username: username)
+                            } else {
+                                await authViewModel.simpleSignIn(email: email, password: password)
+                            }
                         }
-                    }
-                }) {
-                    HStack {
-                        if authViewModel.isLoading {
-                            ProgressView()
-                                .progressViewStyle(CircularProgressViewStyle(tint: .white))
-                                .scaleEffect(0.8)
-                        }
-                        
-                        Text(isSignUp ? "Opprett konto" : "Logg inn")
-                            .fontWeight(.semibold)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding()
-                    .background(Color.blue)
-                    .foregroundColor(.white)
-                    .cornerRadius(10)
-                }
-                .disabled(authViewModel.isLoading || email.isEmpty || password.isEmpty || (isSignUp && username.isEmpty))
-                .padding(.horizontal, 30)
+                    },
+                    isLoading: authViewModel.isLoading
+                )
+                .disabled(email.isEmpty || password.isEmpty || (isSignUp && username.isEmpty))
+                .padding(.horizontal, StyleGuide.Spacing.xl)
                 
                 // Toggle Sign Up/In
                 Button(action: {
@@ -77,20 +65,23 @@ struct SimpleLoginView: View {
                     authViewModel.errorMessage = nil
                 }) {
                     Text(isSignUp ? "Har du allerede en konto? Logg inn" : "Ny bruker? Opprett konto")
-                        .foregroundColor(.blue)
+                        .font(StyleGuide.Typography.body)
+                        .foregroundColor(AppColors.primary)
                 }
                 
                 // Error Message
                 if let errorMessage = authViewModel.errorMessage {
                     Text(errorMessage)
-                        .foregroundColor(.red)
+                        .font(StyleGuide.Typography.body)
+                        .foregroundColor(AppColors.error)
                         .multilineTextAlignment(.center)
-                        .padding(.horizontal, 30)
+                        .padding(.horizontal, StyleGuide.Spacing.xl)
                 }
                 
                 Spacer()
             }
             .navigationBarHidden(true)
+            .background(AppColors.background)
         }
         .onChange(of: authViewModel.isAuthenticated) { isAuthenticated in
             if isAuthenticated {
