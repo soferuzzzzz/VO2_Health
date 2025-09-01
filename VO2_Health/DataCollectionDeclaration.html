@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Datainnsamling - VO2 Health</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            line-height: 1.6;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            color: #333;
+        }
+        h1, h2, h3 {
+            color: #007AFF;
+        }
+        .header {
+            text-align: center;
+            border-bottom: 2px solid #007AFF;
+            padding-bottom: 20px;
+            margin-bottom: 30px;
+        }
+        .section {
+            margin-bottom: 30px;
+        }
+        .highlight {
+            background-color: #f8f9fa;
+            padding: 15px;
+            border-left: 4px solid #007AFF;
+            margin: 20px 0;
+        }
+        .warning {
+            background-color: #fff3cd;
+            padding: 15px;
+            border-left: 4px solid #ffc107;
+            margin: 20px 0;
+        }
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+        }
+        .data-table th, .data-table td {
+            border: 1px solid #ddd;
+            padding: 12px;
+            text-align: left;
+        }
+        .data-table th {
+            background-color: #f8f9fa;
+            font-weight: bold;
+        }
+        .data-table tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>📊 Datainnsamling</h1>
+        <h2>VO2 Health App</h2>
+        <p><strong>Sist oppdatert:</strong> 24. august 2024</p>
+    </div>
+
+    <div class="section">
+        <h2>1. Oversikt over datainnsamling</h2>
+        <p>Denne erklæringen beskriver nøyaktig hvilke data VO2 Health-appen samler inn, hvordan de brukes, og hvem de deles med. Denne informasjonen er påkrevd av App Store og GDPR.</p>
+        
+        <div class="highlight">
+            <strong>📱 App-informasjon:</strong><br>
+            <strong>App-navn:</strong> VO2 Health<br>
+            <strong>Bundle ID:</strong> no.vo2connect.VO2-Health<br>
+            <strong>Versjon:</strong> 1.0.0<br>
+            <strong>Kategori:</strong> Health & Fitness
+        </div>
+    </div>
+
+    <div class="section">
+        <h2>2. Datakategorier og formål</h2>
+        
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Datakategori</th>
+                    <th>Hva samles inn</th>
+                    <th>Formål</th>
+                    <th>Deling</th>
+                    <th>Lagringstid</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>Kontoinformasjon</strong></td>
+                    <td>E-post, brukernavn, passord</td>
+                    <td>Brukerregistrering, innlogging, kontoopprettelse</td>
+                    <td>Firebase (Google)</td>
+                    <td>Inntil konto slettes</td>
+                </tr>
+                <tr>
+                    <td><strong>Personlig informasjon</strong></td>
+                    <td>Alder, kjønn, vekt, høyde</td>
+                    <td>Personalisering, VO2 Max-beregninger, leaderboards</td>
+                    <td>Firebase (Google)</td>
+                    <td>Inntil konto slettes</td>
+                </tr>
+                <tr>
+                    <td><strong>Helseinformasjon</strong></td>
+                    <td>VO2 Max-verdier, treningsdata, labtester</td>
+                    <td>Treningsoppfølging, fremgangsanalyse, målsetting</td>
+                    <td>Firebase (Google)</td>
+                    <td>Inntil konto slettes</td>
+                </tr>
+                <tr>
+                    <td><strong>Lokasjonsdata</strong></td>
+                    <td>GPS-koordinater, kommune, fylke</td>
+                    <td>Treningsoppfølging, regionale leaderboards</td>
+                    <td>Firebase (Google)</td>
+                    <td>Inntil konto slettes</td>
+                </tr>
+                <tr>
+                    <td><strong>Bruksdata</strong></td>
+                    <td>App-funksjoner brukt, sesjonslengde, feilrapporter</td>
+                    <td>App-forbedring, feilretting, brukeropplevelse</td>
+                    <td>Firebase (Google), Apple</td>
+                    <td>90 dager (anonymisert)</td>
+                </tr>
+                <tr>
+                    <td><strong>Enhetsinformasjon</strong></td>
+                    <td>Enhetstype, iOS-versjon, app-versjon</td>
+                    <td>Teknisk support, kompatibilitet, feilretting</td>
+                    <td>Firebase (Google), Apple</td>
+                    <td>90 dager (anonymisert)</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="section">
+        <h2>3. Tredjepartstjenester og datadeling</h2>
+        
+        <h3>3.1 Firebase (Google):</h3>
+        <ul>
+            <li><strong>Formål:</strong> Backend-tjenester, database, autentisering</li>
+            <li><strong>Data delt:</strong> All brukerdata, treningsdata, app-analytikk</li>
+            <li><strong>Delingstype:</strong> Nødvendig for app-funksjonalitet</li>
+            <li><strong>Personvernpolicy:</strong> <a href="https://policies.google.com/privacy">Google Privacy Policy</a></li>
+        </ul>
+
+        <h3>3.2 Apple:</h3>
+        <ul>
+            <li><strong>Formål:</strong> App Store, push-varsler, HealthKit</li>
+            <li><strong>Data delt:</strong> App-ytelse, feilrapporter, bruksstatistikk</li>
+            <li><strong>Delingstype:</strong> Automatisk (App Store-ekosystem)</li>
+            <li><strong>Personvernpolicy:</strong> <a href="https://www.apple.com/privacy/">Apple Privacy Policy</a></li>
+        </ul>
+
+        <div class="warning">
+            <p><strong>⚠️ Viktig:</strong> Vi deler IKKE dine personopplysninger med andre tredjeparter enn de som er nødvendige for app-funksjonalitet.</p>
+        </div>
+    </div>
+
+    <div class="section">
+        <h2>4. Datasikkerhet og beskyttelse</h2>
+        
+        <h3>4.1 Sikkerhetstiltak:</h3>
+        <ul>
+            <li><strong>Kryptering:</strong> All data krypteres i transit (HTTPS/TLS) og i ro (AES-256)</li>
+            <li><strong>Autentisering:</strong> Sikker innlogging med Firebase Auth</li>
+            <li><strong>Tilgangskontroll:</strong> Begrenset tilgang til personopplysninger</li>
+            <li><strong>Regelmessig sikkerhetsvurdering:</strong> Kontinuerlig overvåking</li>
+        </ul>
+
+        <h3>4.2 Dataminimering:</h3>
+        <ul>
+            <li>Vi samler kun inn data som er nødvendige for app-funksjonalitet</li>
+            <li>Ingen unødvendig datainnsamling</li>
+            <li>Bruker anonymisering når mulig</li>
+            <li>Regelmessig gjennomgang av databehov</li>
+        </ul>
+    </div>
+
+    <div class="section">
+        <h2>5. Brukerrettigheter (GDPR)</h2>
+        
+        <h3>5.1 Du har rett til:</h3>
+        <ul>
+            <li><strong>Innsikt:</strong> Få tilgang til dine personopplysninger</li>
+            <li><strong>Rettelse:</strong> Berikte feilaktige eller ufullstendige opplysninger</li>
+            <li><strong>Sletting:</strong> Be om sletting av dine opplysninger</li>
+            <li><strong>Portabilitet:</strong> Få utlevert dine data i et maskinlesbart format</li>
+            <li><strong>Innsigelse:</strong> Protestere mot behandling av dine opplysninger</li>
+            <li><strong>Begrensning:</strong> Be om begrensning av behandling</li>
+        </ul>
+
+        <h3>5.2 Hvordan utøve dine rettigheter:</h3>
+        <ul>
+            <li>Gå til Innstillinger > Personvern i appen</li>
+            <li>Kontakt oss direkte på privacy@vo2connect.no</li>
+            <li>Vi svarer innen 30 dager</li>
+            <li>Ingen kostnader for å utøve dine rettigheter</li>
+        </ul>
+    </div>
+
+    <div class="section">
+        <h2>6. Lokasjonsdata - Detaljert forklaring</h2>
+        
+        <div class="highlight">
+            <p><strong>📍 Hvorfor samler vi inn lokasjonsdata?</strong></p>
+            <ul>
+                <li><strong>Treningsoppfølging:</strong> Spore treningsruter, distanser og hastigheter</li>
+                <li><strong>Regionale leaderboards:</strong> Vise rangeringer per kommune og fylke</li>
+                <li><strong>Personalisering:</strong> Tilpasse innhold til din region</li>
+                <li><strong>GPS-tracking:</strong> Nøyaktig måling av treningsøkter</li>
+            </ul>
+        </div>
+
+        <h3>6.1 Hva vi IKKE gjør med lokasjonsdata:</h3>
+        <ul>
+            <li>Deler ikke nøyaktige GPS-koordinater med andre brukere</li>
+            <li>Selger ikke lokasjonsdata til tredjeparter</li>
+            <li>Bruker ikke lokasjon for reklame eller markedsføring</li>
+            <li>Lagrer ikke kontinuerlig lokasjon når appen ikke er aktiv</li>
+        </ul>
+
+        <h3>6.2 Lokasjonsdata i leaderboards:</h3>
+        <ul>
+            <li>Viser kun kommune og fylke (ikke nøyaktig adresse)</li>
+            <li>Aggregerte data for regionale sammenligninger</li>
+            <li>Ingen individuelle lokasjonsdata synlige for andre</li>
+        </ul>
+    </div>
+
+    <div class="section">
+        <h2>7. Helseinformasjon - Spesiell beskyttelse</h2>
+        
+        <div class="warning">
+            <p><strong>🏥 Helseinformasjon er klassifisert som "spesielle kategorier" under GDPR og krever ekstra beskyttelse.</strong></p>
+        </div>
+
+        <h3>7.1 Hva vi samler inn:</h3>
+        <ul>
+            <li><strong>VO2 Max-verdier:</strong> Estimater fra 6-minutters test</li>
+            <li><strong>Treningsdata:</strong> Varighet, distanse, hastighet, gradient</li>
+            <li><strong>Labtester:</strong> PDF-opplastinger av medisinske resultater</li>
+            <li><strong>Fysiologiske data:</strong> Vekt, alder, kjønn</li>
+        </ul>
+
+        <h3>7.2 Beskyttelsestiltak:</h3>
+        <ul>
+            <li>Ekstra kryptering av helsedata</li>
+            <li>Begrenset tilgang for utviklere</li>
+            <li>Regelmessig sikkerhetsvurdering</li>
+            <li>Overholdelse av helsesektors standarder</li>
+        </ul>
+    </div>
+
+    <div class="section">
+        <h2>8. App Store Connect - Datainnsamling</h2>
+        
+        <p>For App Store Connect må vi spesifisere nøyaktig hvilke data som samles inn. Her er vår offisielle erklæring:</p>
+
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Datakategori</th>
+                    <th>Samles inn</th>
+                    <th>Koblet til bruker</th>
+                    <th>Spores på tvers av apper</th>
+                    <th>Brukes for reklame</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>Kontaktinformasjon</td>
+                    <td>✅ Ja</td>
+                    <td>✅ Ja</td>
+                    <td>❌ Nei</td>
+                    <td>❌ Nei</td>
+                </tr>
+                <tr>
+                    <td>Helseinformasjon</td>
+                    <td>✅ Ja</td>
+                    <td>✅ Ja</td>
+                    <td>❌ Nei</td>
+                    <td>❌ Nei</td>
+                </tr>
+                <tr>
+                    <td>Lokasjonsdata</td>
+                    <td>✅ Ja</td>
+                    <td>✅ Ja</td>
+                    <td>❌ Nei</td>
+                    <td>❌ Nei</td>
+                </tr>
+                <tr>
+                    <td>Bruksdata</td>
+                    <td>✅ Ja</td>
+                    <td>❌ Nei (anonymisert)</td>
+                    <td>❌ Nei</td>
+                    <td>❌ Nei</td>
+                </tr>
+                <tr>
+                    <td>Diagnostikk</td>
+                    <td>✅ Ja</td>
+                    <td>❌ Nei (anonymisert)</td>
+                    <td>❌ Nei</td>
+                    <td>❌ Nei</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="section">
+        <h2>9. Samtykke og tillatelser</h2>
+        
+        <h3>9.1 Nødvendige tillatelser:</h3>
+        <ul>
+            <li><strong>Kamera:</strong> For å laste opp labtest-PDFer</li>
+            <li><strong>Lokasjon:</strong> For GPS-tracking under trening</li>
+            <li><strong>Push-varsler:</strong> For viktige oppdateringer</li>
+            <li><strong>HealthKit:</strong> For å dele data med Apple Health (valgfritt)</li>
+        </ul>
+
+        <h3>9.2 Samtykke:</h3>
+        <ul>
+            <li>Du gir samtykke ved å bruke appen</li>
+            <li>Du kan trekke samtykke tilbake når som helst</li>
+            <li>Samtykke kan trekkes tilbake i Innstillinger</li>
+            <li>Ingen negative konsekvenser ved å trekke samtykke</li>
+        </ul>
+    </div>
+
+    <div class="section">
+        <h2>10. Dataoppbevaring og sletting</h2>
+        
+        <h3>10.1 Lagringstider:</h3>
+        <ul>
+            <li><strong>Brukerdata:</strong> Inntil konto slettes eller 7 år (juridisk krav)</li>
+            <li><strong>Treningsdata:</strong> Inntil konto slettes</li>
+            <li><strong>Analytikk:</strong> 90 dager (anonymisert)</li>
+            <li><strong>Feilrapporter:</strong> 30 dager</li>
+        </ul>
+
+        <h3>10.2 Sletting:</h3>
+        <ul>
+            <li>Automatisk sletting ved kontosletting</li>
+            <li>Manuell sletting på forespørsel</li>
+            <li>Bekreftelse på sletting sendes</li>
+            <li>Backup-data slettes innen 30 dager</li>
+        </ul>
+    </div>
+
+    <div class="section">
+        <h2>11. Internasjonal datatransfer</h2>
+        
+        <p>Data kan overføres til land utenfor EØS (primært USA via Google Firebase):</p>
+        
+        <h3>11.1 Sikkerhetstiltak:</h3>
+        <ul>
+            <li>Standard Contractual Clauses (SCC) med Google</li>
+            <li>Adequate safeguards for databeskyttelse</li>
+            <li>Kryptering under overføring og i ro</li>
+            <li>Regelmessig sikkerhetsvurdering</li>
+        </ul>
+
+        <h3>11.2 Land data overføres til:</h3>
+        <ul>
+            <li><strong>USA:</strong> Google Firebase, Apple</li>
+            <li><strong>Irland:</strong> Apple (EU-hovedkvarter)</li>
+            <li><strong>Norge:</strong> Våre servere (primær lagring)</li>
+        </ul>
+    </div>
+
+    <div class="section">
+        <h2>12. Kontaktinformasjon</h2>
+        
+        <div class="highlight">
+            <p><strong>For spørsmål om datainnsamling og personvern:</strong></p>
+            
+            <p><strong>E-post:</strong> privacy@vo2connect.no</p>
+            <p><strong>Adresse:</strong> VO2 Connect AS<br>
+            [Din bedriftsadresse]<br>
+            Norge</p>
+            
+            <p><strong>Datasjef:</strong> [Navn på datasjef]<br>
+            <strong>E-post:</strong> dpo@vo2connect.no</p>
+            
+            <p><strong>Datatilsynet:</strong><br>
+            Postboks 458 Sentrum<br>
+            0105 Oslo<br>
+            Norge<br>
+            <a href="https://www.datatilsynet.no">www.datatilsynet.no</a></p>
+        </div>
+    </div>
+
+    <div class="section">
+        <h2>13. Endringer i datainnsamling</h2>
+        
+        <p>Vi kan endre hvordan vi samler inn eller bruker data. Betydelige endringer varsles:</p>
+        
+        <ul>
+            <li>Push-varsel i appen</li>
+            <li>E-post til registrerte brukere</li>
+            <li>Oppdatert dato i denne erklæringen</li>
+            <li>30 dagers varsel for betydelige endringer</li>
+        </ul>
+    </div>
+
+    <div class="section">
+        <h2>14. Klager og tvister</h2>
+        
+        <p>Hvis du mener at vi ikke behandler dine personopplysninger riktig:</p>
+        
+        <ol>
+            <li>Kontakt oss direkte på privacy@vo2connect.no</li>
+            <li>Vi svarer innen 30 dager</li>
+            <li>Hvis ikke fornøyd, klag til Datatilsynet</li>
+            <li>Du kan også klage til relevant tilsynsmyndighet i ditt land</li>
+        </ol>
+    </div>
+
+    <div class="section">
+        <p><em>Denne datainnsamlingserklæringen ble sist oppdatert 24. august 2024 og er tilgjengelig i appen under Innstillinger > Personvern > Datainnsamling.</em></p>
+    </div>
+</body>
+</html>

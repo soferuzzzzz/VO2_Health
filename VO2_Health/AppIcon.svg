@@ -1,0 +1,13 @@
+<svg width="1024" height="1024" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
+  <!-- Background -->
+  <rect width="1024" height="1024" fill="#007AFF" rx="200"/>
+  
+  <!-- Heart shape -->
+  <path d="M512 300c-50-60-120-80-180-80-120 0-200 100-200 200 0 120 100 200 200 200 80 0 180-120 180-120s100 120 180 120c100 0 200-80 200-200 0-100-80-200-200-200-60 0-130 20-180 80z" fill="white"/>
+  
+  <!-- VO2 text -->
+  <text x="512" y="700" font-family="Arial, sans-serif" font-size="120" font-weight="bold" text-anchor="middle" fill="white">VO2</text>
+  
+  <!-- Health text -->
+  <text x="512" y="800" font-family="Arial, sans-serif" font-size="80" font-weight="normal" text-anchor="middle" fill="white" opacity="0.9">Health</text>
+</svg>
